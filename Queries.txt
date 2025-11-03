@@ -1,0 +1,46 @@
+use mydb;
+
+-- 1
+select 
+od.*,
+(select o.customer_id from orders o where o.id = od.order_id) as customer_id
+from order_details od;
+
+-- 2
+select *
+from order_details od
+where (select o.shipper_id from orders o where o.id = od.order_id) = 3;
+
+-- 3
+select sub.order_id, avg(sub.quantity) as avg_quantity
+from (
+select * from order_details where quantity > 10
+) as sub
+group by sub.order_id;
+
+-- 4
+with temp as (
+select * from order_details where quantity > 10
+)
+select order_id, avg(quantity) as avg_quantity
+from temp
+group by order_id;
+
+-- 5
+drop function if exists divide_float;
+
+delimiter $$
+
+create function divide_float(a float, b float) returns float
+deterministic no sql
+begin
+    if b = 0 then
+        return null;
+    end if;
+    return a / b;
+end $$
+
+delimiter ;
+
+select id, quantity, divide_float(quantity, 2) as quantity_half
+from order_details;
